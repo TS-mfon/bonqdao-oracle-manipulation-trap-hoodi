@@ -10,6 +10,8 @@ import "../src/BonqDaoOracleManipulationEnvironmentRegistry.sol";
 interface VmScript {
     function startBroadcast() external;
     function stopBroadcast() external;
+    function addr(uint256 privateKey) external returns (address);
+    function envUint(string calldata key) external returns (uint256);
 }
 
 contract DeployHoodiSimulation {
@@ -24,14 +26,17 @@ contract DeployHoodiSimulation {
     }
 
     function run() external returns (Deployment memory out) {
+        uint256 deployerKey = vm.envUint("HOODI_PRIVATE_KEY");
+        address deployer = vm.addr(deployerKey);
         vm.startBroadcast();
         MockToken token = new MockToken();
         BonqDaoOracleManipulationProtocolMock protocol = new BonqDaoOracleManipulationProtocolMock(address(token));
         BonqDaoOracleManipulationAttacker attacker = new BonqDaoOracleManipulationAttacker(address(protocol));
-        BonqDaoOracleManipulationResponse response = new BonqDaoOracleManipulationResponse();
+        BonqDaoOracleManipulationEnvironmentRegistry registry = new BonqDaoOracleManipulationEnvironmentRegistry(keccak256("bonqdao-oracle-manipulation-trap-hoodi"), address(protocol), deployer, deployer, true);
+        BonqDaoOracleManipulationResponse response = new BonqDaoOracleManipulationResponse(address(registry));
         protocol.setEmergencyModule(address(response));
         protocol.seedHealthy(address(attacker));
-        BonqDaoOracleManipulationEnvironmentRegistry registry = new BonqDaoOracleManipulationEnvironmentRegistry(keccak256("bonqdao-oracle-manipulation-trap-hoodi"), address(protocol), address(response), address(response), true);
+        registry.setConfig(keccak256("bonqdao-oracle-manipulation-trap-hoodi"), address(protocol), address(response), address(response), true);
         out = Deployment(address(token), address(protocol), address(attacker), address(response), address(registry));
         vm.stopBroadcast();
     }
