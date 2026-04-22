@@ -1,5 +1,10 @@
 # BonqDAO Oracle Manipulation Trap Hoodi Simulation Scripts
 
-`DeployHoodiSimulation.s.sol` deploys the mock token, vulnerable protocol mock, attacker helper, and response contract.
+`DeployHoodiSimulation.s.sol` deploys the mock token, vulnerable protocol mock, attacker helper, registry, and response contract.
 
-After Hoodi deployment, update the trap target constant to the deployed protocol mock address, rebuild, and deploy/apply the trap once official Drosera Hoodi RPC/proxy details are available.
+It also writes:
+
+- `src/TrapDeployConfig.sol`
+- `drosera.toml`
+
+so the Bonq Hoodi trap no longer needs manual copy/paste for the registry or response address after deployment.

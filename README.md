@@ -42,11 +42,7 @@ The registry supplies:
 - `protocolGuardian`
 - `active`
 
-Before deploying for a real environment, replace the `REGISTRY` constant in the trap:
-
-- `src/BonqDaoOracleManipulationTrap.sol`
-
-The response receives the registry address in its constructor. Then rebuild and update `drosera.toml`.
+The trap imports `src/TrapDeployConfig.sol`. In the Hoodi flow that file is generated automatically by `DeployHoodiSimulation.s.sol`. The response receives the registry address in its constructor and the deployment script also rewrites `drosera.toml`.
 
 ## Metrics Assumed Trustworthy
 
@@ -81,7 +77,7 @@ The trap requires `10` samples, newest first. It does not trigger on:
 - already paused target;
 - insufficient samples.
 
-It triggers only when the latest sample breaches the invariant and the recent sample window confirms persistent breach.
+It triggers only when the latest sample breaches the invariant and at least `2` of the newest `5` samples also breach under the same `environmentId`, `registry`, and `target`.
 
 Invariant id:
 
@@ -106,7 +102,8 @@ The response contract:
 - validates `alert.target`;
 - validates registry `responseExecutor == address(this)`;
 - applies a 20 block cooldown;
-- calls `emergencyPause()` on the monitored target.
+- calls `emergencyPause()` on the monitored target;
+- reverts if `emergencyPause()` fails, so containment cannot be reported as successful when the protocol remains unpaused.
 
 The response function signature in Drosera must stay exactly:
 
@@ -124,9 +121,9 @@ handleIncident((bytes32,address,uint256,uint256,uint256,bytes32,bytes))
    - `responseExecutor`
    - `protocolGuardian`
    - `active = true`
-4. Replace the trap `REGISTRY` constant with the deployed registry address.
+4. Run the Hoodi deploy script. It writes the registry address to `src/TrapDeployConfig.sol` and the response address to `drosera.toml`.
 5. Rebuild with `forge build`.
-6. Put the deployed response address in `drosera.toml`:
+6. Verify the generated `drosera.toml` response address before running Drosera:
 
 ```toml
 response_contract = "0xYOUR_DEPLOYED_RESPONSE"
@@ -156,8 +153,8 @@ forge script script/DeployHoodiSimulation.s.sol:DeployHoodiSimulation \
 
 After deployment:
 
-- copy the deployed response address into `drosera.toml`;
-- copy the deployed registry address into the trap `REGISTRY` constant;
+- inspect the generated `src/TrapDeployConfig.sol`;
+- inspect the generated `drosera.toml`;
 - rebuild with `forge build`;
 - run `drosera dryrun`.
 

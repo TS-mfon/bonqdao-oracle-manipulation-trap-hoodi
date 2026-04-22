@@ -214,6 +214,45 @@ contract ResponseAuthorizationTest is TestBase {
         try response.handleIncident(alert) {} catch { reverted = true; }
         assertTrue(reverted, "wrong environment must revert");
     }
+
+    function testResponseRevertsIfPauseFails() public {
+        MockToken tokenImpl = new MockToken();
+        vm.etch(TOKEN, address(tokenImpl).code);
+        BonqDaoOracleManipulationProtocolMock protocolImpl = new BonqDaoOracleManipulationProtocolMock(TOKEN);
+        vm.etch(TARGET, address(protocolImpl).code);
+        BonqDaoOracleManipulationResponse response = new BonqDaoOracleManipulationResponse(REGISTRY_ADDR);
+        BonqDaoOracleManipulationEnvironmentRegistry registryImpl = new BonqDaoOracleManipulationEnvironmentRegistry(
+            ENVIRONMENT_ID,
+            TARGET,
+            address(response),
+            address(response),
+            true
+        );
+        vm.etch(REGISTRY_ADDR, address(registryImpl).code);
+        BonqDaoOracleManipulationEnvironmentRegistry(REGISTRY_ADDR).setConfig(
+            ENVIRONMENT_ID,
+            TARGET,
+            address(response),
+            address(response),
+            true
+        );
+
+        TrapAlert memory alert = TrapAlert({
+            invariantId: keccak256("BONQ_ORACLE_COLLATERAL_DIVERGENCE_V2"),
+            target: TARGET,
+            observed: 1,
+            expected: 0,
+            blockNumber: block.number,
+            environmentId: ENVIRONMENT_ID,
+            context: bytes("")
+        });
+
+        vm.prank(DROSERA);
+        bool reverted;
+        try response.handleIncident(alert) {} catch { reverted = true; }
+        assertTrue(reverted, "pause failure must revert");
+        assertFalse(response.incidentHandled(), "failed pause must not mark handled");
+    }
 }
 
 contract FuzzTest is TestBase {
